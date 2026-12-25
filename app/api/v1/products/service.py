@@ -3,8 +3,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.product import Product
-from app.api.v1.products.schemas import ProductCreate
-
+from app.api.v1.products.schemas import (
+    ProductCreate,
+    ProductUpdate
+)
 
 def get_products(
     db: Session,
@@ -38,3 +40,32 @@ def create_product(db: Session, product_data: ProductCreate):
     db.refresh(new_product)
 
     return new_product
+
+def update_product(
+    db: Session,
+    product_id: int,
+    product_data: ProductUpdate
+):
+    product = db.get(Product, product_id)
+
+    if product is None:
+        return None
+
+    product.name = product_data.name
+    product.price = product_data.price
+    product.stock = product_data.stock
+
+    db.commit()
+    db.refresh(product)
+
+    return product
+def delete_product(db: Session, product_id: int):
+    product = db.get(Product, product_id)
+
+    if product is None:
+        return False
+
+    db.delete(product)
+    db.commit()
+
+    return True

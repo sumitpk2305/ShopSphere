@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.products.schemas import (
     ProductCreate,
-    ProductResponse
+    ProductResponse,
+    ProductUpdate
 )
 from app.api.v1.products import service
 from app.db.database import get_db
@@ -55,3 +56,40 @@ def create_product(
     db: Session = Depends(get_db)
 ):
     return service.create_product(db, product_data)
+
+
+@router.put(
+    "/{product_id}",
+    response_model=ProductResponse
+)
+def update_product(
+    product_id: int,
+    product_data: ProductUpdate,
+    db: Session = Depends(get_db)
+):
+    product = service.update_product(
+        db, product_id, product_data
+    )
+
+    if product is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
+
+    return product
+@router.delete(
+    "/{product_id}",
+    status_code=204
+)
+def delete_product(
+    product_id: int,
+    db: Session = Depends(get_db)
+):
+    deleted = service.delete_product(db, product_id)
+
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
