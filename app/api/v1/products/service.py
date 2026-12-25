@@ -1,6 +1,7 @@
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.models.product import Product
 from app.api.v1.products.schemas import (
@@ -35,8 +36,14 @@ def get_product_by_id(db: Session, product_id: int):
 def create_product(db: Session, product_data: ProductCreate):
     new_product = Product(**product_data.model_dump())
 
-    db.add(new_product)
-    db.commit()
+    try:
+        db.add(new_product)
+        db.commit()
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+
     db.refresh(new_product)
 
     return new_product
@@ -55,7 +62,13 @@ def update_product(
     product.price = product_data.price
     product.stock = product_data.stock
 
-    db.commit()
+    try:
+        db.commit()
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+
     db.refresh(product)
 
     return product
@@ -65,7 +78,12 @@ def delete_product(db: Session, product_id: int):
     if product is None:
         return False
 
-    db.delete(product)
-    db.commit()
+    try:
+        db.delete(product)
+        db.commit()
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise
 
     return True

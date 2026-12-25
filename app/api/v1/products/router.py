@@ -1,7 +1,6 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-
 from app.api.v1.products.schemas import (
     ProductCreate,
     ProductResponse,
@@ -46,18 +45,12 @@ def get_product(
     return product
 
 
-@router.post(
-    "/",
-    response_model=ProductResponse,
-    status_code=201
-)
+@router.post("/", response_model=ProductResponse, status_code=201)
 def create_product(
     product_data: ProductCreate,
     db: Session = Depends(get_db)
 ):
     return service.create_product(db, product_data)
-
-
 @router.put(
     "/{product_id}",
     response_model=ProductResponse
