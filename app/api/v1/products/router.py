@@ -1,29 +1,57 @@
-from fastapi import APIRouter, HTTPException
-from app.api.v1.products.schemas import ProductResponse
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+
+from app.api.v1.products.schemas import (
+    ProductCreate,
+    ProductResponse
+)
+from app.api.v1.products import service
+from app.db.database import get_db
+
 
 router = APIRouter(
     prefix="/products",
     tags=["Products"]
 )
 
-products = [
-    {"id": 1, "name": "Laptop", "price": 55000, "stock": 10},
-    {"id": 2, "name": "Keyboard", "price": 1500, "stock": 25}
-]
-
 
 @router.get("/", response_model=list[ProductResponse])
-def get_products():
-    return products
+def get_products(
+    min_price: float | None = None,
+    max_price: float | None = None,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=10, ge=1, le=100),
+    db: Session = Depends(get_db)
+):
+    return service.get_products(
+        db, min_price, max_price, skip, limit
+    )
 
 
 @router.get("/{product_id}", response_model=ProductResponse)
-def get_product(product_id: int):
-    for product in products:
-        if product["id"] == product_id:
-            return product
+def get_product(
+    product_id: int,
+    db: Session = Depends(get_db)
+):
+    product = service.get_product_by_id(db, product_id)
 
-    raise HTTPException(
-        status_code=404,
-        detail="Product not found"
-    )
+    if product is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
+
+    return product
+
+
+@router.post(
+    "/",
+    response_model=ProductResponse,
+    status_code=201
+)
+def create_product(
+    product_data: ProductCreate,
+    db: Session = Depends(get_db)
+):
+    return service.create_product(db, product_data)
