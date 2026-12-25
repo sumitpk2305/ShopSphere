@@ -20,4 +20,9 @@ class ProductResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-
+class ProductPatch(BaseModel):
+    name: str | None = Field(
+        default=None, min_length=2, max_length=100
+    )
+    price: float | None = Field(default=None, gt=0)
+    stock: int | None = Field(default=None, ge=0)
